@@ -1,0 +1,13 @@
+name: gradius3-mac
+on: [workflow_dispatch]
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: yukky37/mame, ref: gradius3-wait-exp}
+      - run: brew install sdl2 sdl2_ttf fontconfig
+      - run: make -j$(sysctl -n hw.ncpu) SUBTARGET=gradius3 SOURCES=src/mame/konami/gradius3.cpp NOWERROR=1 USE_QTDEBUG=0
+      - run: mkdir -p dist && cp gradius3 README.md dist/ && otool -L gradius3; tar -czf gradius3-macos-arm64.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with: {name: gradius3-macos, path: gradius3-macos-arm64.tar.gz}

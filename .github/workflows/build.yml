@@ -12,7 +12,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: gradius3-linux, path: gradius3-linux-x86_64.tar.gz}
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with: {repository: yukky37/mame, ref: gradius3-wait-exp}

@@ -1,0 +1,42 @@
+name: gradius3-build
+on: [push, workflow_dispatch]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: yukky37/mame, ref: gradius3-wait-exp}
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev libfontconfig1-dev
+      - run: make -j$(nproc) SUBTARGET=gradius3 SOURCES=src/mame/konami/gradius3.cpp NOWERROR=1 USE_QTDEBUG=0
+      - run: mkdir -p dist && cp gradius3 README.md dist/ && tar -czf gradius3-linux-x86_64.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with: {name: gradius3-linux, path: gradius3-linux-x86_64.tar.gz}
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: yukky37/mame, ref: gradius3-wait-exp}
+      - run: brew install sdl2 sdl2_ttf fontconfig
+      - run: make -j$(sysctl -n hw.ncpu) SUBTARGET=gradius3 SOURCES=src/mame/konami/gradius3.cpp NOWERROR=1 USE_QTDEBUG=0
+      - run: mkdir -p dist && cp gradius3 README.md dist/ && otool -L gradius3; tar -czf gradius3-macos-arm64.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with: {name: gradius3-macos, path: gradius3-macos-arm64.tar.gz}
+  windows:
+    runs-on: windows-2022
+    defaults: {run: {shell: 'msys2 {0}'}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: yukky37/mame, ref: gradius3-wait-exp}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-SDL2_ttf
+      - run: make -j4 SUBTARGET=gradius3 SOURCES=src/mame/konami/gradius3.cpp NOWERROR=1 USE_QTDEBUG=0 PTR64=1
+      - run: |
+          mkdir -p dist
+          cp gradius3.exe README.md dist/
+          for dll in $(ldd gradius3.exe | grep -i '/ucrt64/' | awk '{print $3}'); do cp -v "$dll" dist/ || true; done
+          ls -la dist/
+      - uses: actions/upload-artifact@v4
+        with: {name: gradius3-windows, path: dist/}
